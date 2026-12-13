@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+.DS_Store
+# Organisers' data and generated files
+dataset/
+/output.csv
+code/cache/
+code/traces/
+code/traces_samples/
+code/sample_run.csv
