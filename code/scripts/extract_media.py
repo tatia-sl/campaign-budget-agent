@@ -1,4 +1,4 @@
-"""Extract 1 fps frames and mono audio from the dataset videos into code/cache/media/.
+"""Extract 1 fps frames (native resolution) and mono audio from the dataset videos into code/cache/media/.
 
 Needs ffmpeg on PATH. Run once from the repository root:
     python3 code/scripts/extract_media.py
@@ -20,7 +20,7 @@ def main():
         frames = OUT / "frames" / v.stem
         frames.mkdir(parents=True, exist_ok=True)
         # tNNN.jpg shows second NNN-1 of the video
-        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(v), "-vf", "fps=1,scale=384:-2",
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(v), "-vf", "fps=1", "-q:v", "2",
                         str(frames / "t%03d.jpg")], check=True)
         # A video without an audio track simply gets no mp3
         subprocess.run(["ffmpeg", "-loglevel", "quiet", "-y", "-i", str(v), "-vn", "-ac", "1",

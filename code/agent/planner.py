@@ -210,24 +210,15 @@ def decision_metrics(ev: dict, values: dict | None = None) -> list[dict]:
     return out
 
 
-def enforce_guardrails(plan_allocs: list[dict], ev: dict, overrides: list | None = None) -> tuple[list[dict], float, list[str]]:
+def enforce_guardrails(plan_allocs: list[dict], ev: dict, worst_case: dict | None = None) -> tuple[list[dict], float, list[str]]:
     """Drop/trim any allocation that breaks eligibility, caps or the budget.
 
-    overrides: worst-case secondary values; honoured only when the question itself
-    defines a worst-case rule and the worst case meets the limit.
+    worst_case: {(ad_id, scope_id): result of secondary_rules.evaluate}. A pair whose
+    secondary metric is still pending is kept only when that code-computed result is
+    valid and its worst case meets the limit; otherwise it is dropped.
     """
     req = ev["request"]
-    worst_ok = set()
-    q = (req.get("question") or "").lower()
-    if overrides and ("worst-case" in q or "worst case" in q):
-        lim, op = req.get("secondary_limit_pct"), req.get("secondary_operator") or "<="
-        for o in overrides:
-            try:
-                v = float(o["worst_case_pct"])
-            except (KeyError, TypeError, ValueError):
-                continue
-            if lim is not None and (v <= lim + 1e-9 if op == "<=" else v >= lim - 1e-9):
-                worst_ok.add((o.get("ad_variant_id"), o.get("scope_id")))
+    worst_case = worst_case or {}
     budget = float(req["budget_usd"])
     by_scope = {sr["scope"]["scope_id"]: sr for sr in ev["scopes"]}
     notes, clean, scope_used = [], [], defaultdict(float)
@@ -250,8 +241,15 @@ def enforce_guardrails(plan_allocs: list[dict], ev: dict, overrides: list | None
             notes.append(f"dropped {ad}@{sid}: qualifying outcome not confirmed (>0) at cutoff")
             continue
         if pooled.get("meets_limit") is not True:
-            if pooled.get("meets_limit") is None and (ad, sid) in worst_ok:
-                notes.append(f"kept {ad}@{sid}: question-defined worst-case secondary rate meets the limit")
+            wc = worst_case.get((ad, sid))
+            if pooled.get("meets_limit") is None and wc and wc.get("ok") and wc.get("worst_case_meets_limit"):
+                notes.append(f"kept {ad}@{sid}: code-computed worst case {wc['worst_case_pct']}% meets the {wc['operator']} {wc['limit_pct']}% limit")
+            elif wc and wc.get("ok"):
+                notes.append(f"dropped {ad}@{sid}: code-computed worst case {wc['worst_case_pct']}% breaks the {wc['operator']} {wc['limit_pct']}% limit")
+                continue
+            elif wc:
+                notes.append(f"dropped {ad}@{sid}: worst-case inputs rejected ({wc.get('reason')})")
+                continue
             else:
                 notes.append(f"dropped {ad}@{sid}: secondary limit not confirmed as met (meets_limit={pooled.get('meets_limit')})")
                 continue

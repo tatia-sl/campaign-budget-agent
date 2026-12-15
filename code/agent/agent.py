@@ -10,10 +10,10 @@ import time
 import traceback
 from pathlib import Path
 
-from . import creative, planner as P, tools as T
+from . import creative, numbers as NUM, planner as P, secondary_rules as SR, tools as T
 from .prompts import SYSTEM_PROMPT, TOOLS
 
-MAX_TURNS = 10
+MAX_TURNS = 12
 import os
 TRACE_DIR = Path(os.environ.get("AGENT_TRACE_DIR", Path(__file__).resolve().parents[1] / "traces"))
 ID_RE = re.compile(r"^(case|scope|delivery|outcome-report|secondary-report|ad-limit|ab-test|video-segment|ad|limit|campaign)_\d+$")
@@ -155,6 +155,8 @@ class CaseRunner:
     def run_tool(self, name, args):
         if name == "inspect_creative":
             return creative.inspect_creative(self.llm, args.get("ad_id", ""), args.get("focus", ""), args.get("start_s"), args.get("end_s"))
+        if name == "zoom_creative":
+            return creative.zoom_creative(self.llm, args.get("ad_id", ""), args.get("region") or {}, args.get("at_s"), args.get("image_index") or 1)
         if name == "lookup_record":
             return lookup_record(args.get("record_id", ""), self.req)
         if name == "get_peer_benchmarks":
@@ -168,12 +170,25 @@ class CaseRunner:
                                   only_ads=args.get("only_ads"), budget_override=args.get("budget_override"))
             self.last_recompute = (args, res)
             return res
+        if name == "check_worst_case":
+            return self.worst_case(args)
         if name == "calculate":
             try:
                 return {"result": safe_calc(args.get("expression", ""))}
             except Exception as e:
                 return {"error": str(e)}
         return {"error": f"unknown tool {name}"}
+
+    def worst_case(self, inputs: dict) -> dict:
+        """Run the deterministic worst-case check for one (ad, scope) pair."""
+        ad, sid = inputs.get("ad_variant_id"), inputs.get("scope_id")
+        sr = next((x for x in self.ev["scopes"] if x["scope"]["scope_id"] == sid), None)
+        if sr is None or not sr["scope"].get("eligible"):
+            return {"ok": False, "reason": f"{sid} is not an eligible scope of this case"}
+        pend = [d for d in sr["deliveries"] if d["ad_id"] == ad and d["secondary"]["status"] == "pending" and not d["delivered_after_cutoff"]]
+        if not pend:
+            return {"ok": False, "reason": f"no pending secondary record for {ad} in {sid}"}
+        return SR.evaluate(inputs, pend[-1], self.req)
 
     # ------------------------------------------------------------------ main loop
     def run(self) -> dict:
@@ -248,6 +263,44 @@ class CaseRunner:
                f"${self.base['unallocated_budget_usd']} stays unallocated because no other eligible pair is supported within its caps.")
         return {"allocations": allocs, "creative_recommendations": [], "comparisons": comps, "evidence_refs": [], "rationale": rat, "_dm": dm}
 
+    # ------------------------------------------------------------------ rationale numbers
+    def _verify_rationale(self, row: dict, attempts: int = 2) -> str:
+        """Every $ and % figure in the rationale must be supported by the data (agent/numbers.py).
+        Unsupported figures go back to the model for a rewrite; the plan itself never changes."""
+        text = row["rationale"]
+        bad = NUM.check_rationale(text, self.ev, row)
+        self.log("rationale_check", attempt=0, unsupported=bad)
+        if not bad or self.llm is None:
+            return text
+        facts = {
+            "allocations": row["allocations_json"], "unallocated_budget_usd": row["unallocated_budget_usd"],
+            "budget_usd": self.req["budget_usd"],
+            "decision_metrics": [{"ad": d["ad_variant_id"], "scope": d["scope"]["scope_id"], "spend_usd": d.get("spend_usd"),
+                                  "outcomes": d.get("qualifying_outcomes"), "primary": d["primary"].get("value"),
+                                  "secondary_pct": d["secondary"].get("value")} for d in row["decision_metrics_json"]],
+        }
+        for i in range(1, attempts + 1):
+            prompt = ("Rewrite this campaign-plan rationale. These figures are not supported by the data: "
+                      + ", ".join(bad) + ". Use only figures that appear in the verified facts below (copy them exactly, "
+                      "same rounding) or drop the figure. Do not change the decision, the amounts or the meaning. "
+                      "At most 3 short sentences. Reply with JSON {\"rationale\": \"...\"} only.\n\n"
+                      f"RATIONALE: {text}\n\nVERIFIED FACTS: {json.dumps(facts, ensure_ascii=False, default=str)}")
+            try:
+                msg, usage = self.llm.chat([{"role": "user", "content": prompt}], max_tokens=4000)
+                m = re.search(r"\{.*\}", msg.get("content") or "", re.S)
+                new = json.loads(m.group(0))["rationale"].strip() if m else ""
+            except Exception as e:
+                self.log("rationale_check", attempt=i, error=f"{type(e).__name__}: {e}")
+                break
+            new_bad = NUM.check_rationale(new, self.ev, row) if new else ["(empty)"]
+            self.log("rationale_check", attempt=i, unsupported=new_bad, text=new)
+            if new and not new_bad:
+                return new.replace("\n", " ")
+            if new:
+                text, bad = new.replace("\n", " "), new_bad
+        self.log("rationale_check", note="unsupported figures remain after repair", unsupported=bad)
+        return text
+
     # ------------------------------------------------------------------ finalize
     def finalize(self, plan: dict) -> dict:
         req = self.req
@@ -255,8 +308,13 @@ class CaseRunner:
         for a in plan.get("allocations") or []:
             sid = a.get("scope_id") or (a.get("scope") or {}).get("scope_id")
             raw_allocs.append({"ad_variant_id": a.get("ad_variant_id"), "scope": {"scope_id": sid}, "allocation_usd": a.get("allocation_usd")})
-        overrides = [o for o in (plan.get("secondary_overrides") or []) if isinstance(o, dict)]
-        allocs, unalloc, notes = P.enforce_guardrails(raw_allocs, self.ev, overrides)
+        wc_results = {}
+        for inp in plan.get("worst_case_inputs") or []:
+            if isinstance(inp, dict):
+                res = self.worst_case(inp)
+                wc_results[(inp.get("ad_variant_id"), inp.get("scope_id"))] = res
+                self.log("worst_case_check", inputs=inp, result=res)
+        allocs, unalloc, notes = P.enforce_guardrails(raw_allocs, self.ev, wc_results)
         if notes:
             self.log("guardrails", notes=notes)
         values = plan.get("unit_values") or None
@@ -266,17 +324,17 @@ class CaseRunner:
             if isinstance(x.get("scope"), str):
                 x["scope"] = {"scope_id": x["scope"]}
         dm = dm + extra
-        for o in overrides:
+        for (ad, sid), res in wc_results.items():
             for d in dm:
-                if d["ad_variant_id"] == o.get("ad_variant_id") and d["scope"]["scope_id"] == o.get("scope_id") and d["secondary"]["status"] == "pending":
-                    lim, op = req.get("secondary_limit_pct"), req.get("secondary_operator") or "<="
-                    w = o.get("worst_case_pct")
-                    d["secondary"]["worst_case_value"] = w
-                    if o.get("best_case_pct") is not None:
-                        d["secondary"]["best_case_value"] = o["best_case_pct"]
-                    d["secondary"]["worst_case_basis"] = str(o.get("basis", ""))[:300]
-                    if isinstance(w, (int, float)) and lim is not None:
-                        d["secondary"]["worst_case_meets_limit"] = (w <= lim) if op == "<=" else (w >= lim)
+                if d["ad_variant_id"] == ad and d["scope"]["scope_id"] == sid and d["secondary"]["status"] == "pending":
+                    if res.get("ok"):
+                        d["secondary"].update({
+                            "best_case_value": res["best_case_pct"], "worst_case_value": res["worst_case_pct"],
+                            "worst_case_meets_limit": res["worst_case_meets_limit"],
+                            "max_additional_failures_tolerated": res["max_additional_failures_tolerated"],
+                            "worst_case_source": "code (agent/secondary_rules.py)", "worst_case_inputs": res["inputs"]})
+                    else:
+                        d["secondary"]["worst_case_rejected"] = res.get("reason")
 
         refs = []
         seen = set()
@@ -356,6 +414,7 @@ class CaseRunner:
             "evidence_refs_json": refs,
             "rationale": (plan.get("rationale") or "").strip().replace("\r", " ").replace("\n", " "),
         }
+        row["rationale"] = self._verify_rationale(row)
         self.trace["final"] = row
         self.trace["finished"] = time.strftime("%Y-%m-%dT%H:%M:%S")
         TRACE_DIR.mkdir(parents=True, exist_ok=True)

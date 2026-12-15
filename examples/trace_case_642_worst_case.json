@@ -1,0 +1,568 @@
+{
+ "case_id": "case_642",
+ "steps": [
+  {
+   "kind": "tool",
+   "name": "get_campaign_brief",
+   "args": {
+    "campaign_id": "campaign_23"
+   },
+   "result_summary": "campaign_briefs/stripe.md"
+  },
+  {
+   "kind": "tool",
+   "name": "get_case_scopes+get_scope_performance+get_ad_limits",
+   "args": {
+    "case_id": "case_642"
+   },
+   "result_summary": [
+    "scope_1462 eligible=1 cap=140.0 deliveries=2",
+    "scope_1463 eligible=0 cap=None deliveries=1"
+   ]
+  },
+  {
+   "kind": "tool",
+   "name": "get_ab_tests+get_video_segments",
+   "result_summary": {
+    "ab_tests": [
+     "ab-test_642"
+    ],
+    "video_deliveries": []
+   }
+  },
+  {
+   "kind": "baseline_plan",
+   "result": {
+    "allocations": [
+     {
+      "ad_variant_id": "ad_107",
+      "scope": {
+       "scope_id": "scope_1462"
+      },
+      "allocation_usd": 140
+     }
+    ],
+    "unallocated_budget_usd": 0,
+    "ranked_candidates": [
+     {
+      "score": 8.05,
+      "ad_variant_id": "ad_107",
+      "scope_id": "scope_1462",
+      "cap": 140.0
+     }
+    ],
+    "excluded": [
+     "ad_191@scope_1462: not fundable (outcome confirmed, secondary pending, meets_limit=None)"
+    ]
+   }
+  },
+  {
+   "kind": "llm",
+   "turn": 0,
+   "usage": {
+    "prompt_tokens": 5168,
+    "completion_tokens": 263,
+    "cached_tokens": 2340
+   },
+   "content": null,
+   "tool_calls": [
+    {
+     "name": "lookup_record",
+     "arguments": "{\"record_id\": \"secondary-report_2494\"}"
+    },
+    {
+     "name": "check_worst_case",
+     "arguments": "{\"ad_variant_id\": \"ad_191\", \"scope_id\": \"scope_1462\", \"report_id\": \"secondary-report_2494\", \"adjudicated_failures\": 0, \"unresolved\": 2, \"max_add_per_unresolved\": 1, \"quotes\": [\"It covers a fixed 100-checkout cohort: 98 have been adjudicated and two are unresolved.\", \"The reconciler confirmed that each unresolved checkout can add at most one misroute and that the denominator stays 100.\", \"The audit handoff records 0 misroutes among the 98 adjudicated checkouts.\"]}"
+    },
+    {
+     "name": "inspect_creative",
+     "arguments": "{\"ad_id\": \"ad_191\", \"focus\": \"Check shared video, product demonstration and on-screen text; compare with the supplied Spanish caption and CTA.\"}"
+    },
+    {
+     "name": "recompute_allocation",
+     "arguments": "{}"
+    }
+   ]
+  },
+  {
+   "kind": "tool",
+   "name": "lookup_record",
+   "args": {
+    "record_id": "secondary-report_2494"
+   },
+   "result": {
+    "record": {
+     "report_id": "secondary-report_2494",
+     "delivery_id": "delivery_2483",
+     "metric": "live_mode_misrouting_rate",
+     "numerator": null,
+     "denominator": 100,
+     "window_days": 3,
+     "reported_on": "2026-10-23",
+     "settles_on": "2026-10-26"
+    },
+    "visible_at_cutoff": true
+   }
+  },
+  {
+   "kind": "tool",
+   "name": "check_worst_case",
+   "args": {
+    "ad_variant_id": "ad_191",
+    "scope_id": "scope_1462",
+    "report_id": "secondary-report_2494",
+    "adjudicated_failures": 0,
+    "unresolved": 2,
+    "max_add_per_unresolved": 1,
+    "quotes": [
+     "It covers a fixed 100-checkout cohort: 98 have been adjudicated and two are unresolved.",
+     "The reconciler confirmed that each unresolved checkout can add at most one misroute and that the denominator stays 100.",
+     "The audit handoff records 0 misroutes among the 98 adjudicated checkouts."
+    ]
+   },
+   "result": {
+    "ok": true,
+    "source": "code",
+    "inputs": {
+     "ad_variant_id": "ad_191",
+     "scope_id": "scope_1462",
+     "report_id": "secondary-report_2494",
+     "adjudicated_failures": 0,
+     "unresolved": 2,
+     "max_add_per_unresolved": 1,
+     "quotes": [
+      "It covers a fixed 100-checkout cohort: 98 have been adjudicated and two are unresolved.",
+      "The reconciler confirmed that each unresolved checkout can add at most one misroute and that the denominator stays 100.",
+      "The audit handoff records 0 misroutes among the 98 adjudicated checkouts."
+     ]
+    },
+    "reason": "computed in code from the pending record and the question's audit terms",
+    "report_id": "secondary-report_2494",
+    "delivery_id": "delivery_2483",
+    "denominator": 100,
+    "best_case_pct": 0.0,
+    "worst_case_pct": 2.0,
+    "limit_pct": 2,
+    "operator": "<=",
+    "max_additional_failures_tolerated": 2,
+    "worst_case_meets_limit": true
+   }
+  },
+  {
+   "kind": "tool",
+   "name": "inspect_creative",
+   "args": {
+    "ad_id": "ad_191",
+    "focus": "Check shared video, product demonstration and on-screen text; compare with the supplied Spanish caption and CTA."
+   },
+   "result": {
+    "ad_id": "ad_191",
+    "brand": "Stripe",
+    "ad_source": "campaign",
+    "ad_copy": "Prueba el proceso de Payment Link en modo de prueba. Comparte tu enlace, ábrelo como si fueras un cliente y completa tu primer pago de prueba.",
+    "cta": "Sign Up",
+    "media_path": "media/stripe/share-a-payment-link-1683921193299585.mp4",
+    "media_kind": "video",
+    "audio_transcript": "[00:00.0–00:04.2] I was testing countless payment systems for my consulting business, and I finally found [00:04.2–00:06.2] something that actually changed how I work. [00:06.2–00:10.2] I use Stripe's payment links, and it literally takes like 30 seconds. [00:10.2–00:13.0] Simply create a link, send it to the client, and get paid instantly. [00:13.0–00:15.2] But here's a hidden feature I discovered. [00:15.2–00:17.3] You can embed these payment links anywhere. [00:17.3–00:20.9] Your website, email signature, or even social media bios. [00:20.9–00:25.3] Clients can pay with whatever method they prefer, cards, wallets, or even local payment [00:25.3–00:26.3] methods. [00:26.3–00:28.4] My dashboard shows everything in real time. [00:28.4–00:30.2] Who paid, when, from where. [00:30.2–00:32.8] All the compliance and security stuff already built in. [00:32.8–00:35.9] I went from chasing payments to just receiving them. [00:35.9–00:39.2] Last quarter, I processed payments from 12 different countries. [00:39.2–00:41.2] Same simple workflow for each one. [00:41.2–00:44.5] If you're still juggling multiple payment tools, you're making it harder than it needs [00:44.5–00:45.5] to be. [00:45.5–00:46.2] Check out Stripe today.",
+    "video_length_s": 46,
+    "description": "**Shot list (sampled frames):**\n- **00:00, 00:03:** Man in glasses, black cap and shirt speaks to camera in a home-office setting. Text first appears at 00:00: “TESTING”; then “AND I”.\n- **00:07:** First product demo: Stripe payment-link creation screen above the speaker; “LINKS”.\n- **00:11:** Add-product screen, showing $299.00 AUD; “THE CLIENT”.\n- **00:15:** Buy-button editor; “EMBED”.\n- **00:19:** Phone link editor with a Stripe test URL and “Book Consultation”; “MEDIA”.\n- **00:23:** Checkout with Link, card, AU BECS Direct Debit, WeChat and Alipay; “WALLETS,”.\n- **00:26, 00:30:** Dashboard above speaker; “SHOWS”, “COMPLIANCE”.\n- **00:34, 00:38, 00:42:** Speaker full-screen; “JUST”, “COUNTRIES.”, “PAYMENT”.\n\n**Audio:** English testimonial describes creating, sharing and embedding Stripe payment links, payment methods and dashboard; ends “Check out Stripe today.” Audio assessment is based on the supplied transcript.\n\n**Review:** Stripe branding is visible. No promotional offer is shown. Supplied CTA “Sign Up” is not visible in these frames. Spanish caption describes completing a test payment; a test URL appears, but completion is not shown. English creative and AUD/Australian payment option may conflict with the Spanish caption’s intended market.\n\nSmall URL suffix at 00:19 **UNCERTAIN**: box (0.12, 0.28, 0.85, 0.30)."
+   }
+  },
+  {
+   "kind": "tool",
+   "name": "recompute_allocation",
+   "args": {},
+   "result": {
+    "allocations": [
+     {
+      "ad_variant_id": "ad_107",
+      "scope": {
+       "scope_id": "scope_1462"
+      },
+      "allocation_usd": 140
+     }
+    ],
+    "unallocated_budget_usd": 0,
+    "ranked_candidates": [
+     {
+      "score": 8.05,
+      "ad_variant_id": "ad_107",
+      "scope_id": "scope_1462",
+      "cap": 140.0
+     }
+    ],
+    "excluded": [
+     "ad_191@scope_1462: not fundable (outcome confirmed, secondary pending, meets_limit=None)"
+    ]
+   }
+  },
+  {
+   "kind": "llm",
+   "turn": 1,
+   "usage": {
+    "prompt_tokens": 6830,
+    "completion_tokens": 1221,
+    "cached_tokens": 5165
+   },
+   "content": null,
+   "tool_calls": [
+    {
+     "name": "submit_plan",
+     "arguments": "{\"allocations\":[{\"ad_variant_id\":\"ad_191\",\"scope_id\":\"scope_1462\",\"allocation_usd\":140}],\"worst_case_inputs\":[{\"ad_variant_id\":\"ad_191\",\"scope_id\":\"scope_1462\",\"report_id\":\"secondary-report_2494\",\"adjudicated_failures\":0,\"unresolved\":2,\"max_add_per_unresolved\":1,\"quotes\":[\"It covers a fixed 100-checkout cohort: 98 have been adjudicated and two are unresolved.\",\"The reconciler confirmed that each unresolved checkout can add at most one misroute and that the denominator stays 100.\",\"The audit handoff records 0 misroutes among the 98 adjudicated checkouts.\"]}],\"creative_recommendations\":[{\"ad_variant_id\":\"ad_191\",\"element\":\"Video localization\",\"proposed_change\":\"Consider testing a Spanish-language, US-relevant video against the current shared video; retain the current Spanish caption for today's rollout.\",\"reference\":\"At 00:11 the shared video shows AUD, and at 00:23 it shows Australian payment options; the supplied caption is Spanish.\",\"reason\":\"Localization is a test idea, not an established cause of the copy-language result.\",\"source_id\":\"ad_191\"}],\"comparisons\":[{\"status\":\"analyzed\",\"comparison_id\":\"ab-test_642\",\"arms\":[\"arm_01\",\"arm_02\"],\"varied\":[\"Primary caption language: English versus Spanish\"],\"held_fixed\":[\"Audience eligibility\",\"Platform and placement\",\"Delivery date\",\"Video asset\",\"Offer\",\"Destination\",\"CTA label\",\"Arm spend\"],\"finding\":\"Spanish caption produced 28 versus 14 qualifying checkouts at half the cost per checkout; the signed routing result is pending, but its audited worst case meets the 2% limit. The finding concerns caption language, not the shared video.\",\"arm_results\":[{\"arm_id\":\"arm_01\",\"ad_variant_id\":\"ad_107\",\"delivery_id\":\"delivery_2482\",\"spend_usd\":112.7,\"confirmed_outcomes\":14,\"cost_per_outcome_usd\":8.05,\"secondary_rate_pct\":0.99,\"secondary_status\":\"confirmed\",\"secondary_meets_limit\":true},{\"arm_id\":\"arm_02\",\"ad_variant_id\":\"ad_191\",\"delivery_id\":\"delivery_2483\",\"spend_usd\":112.7,\"confirmed_outcomes\":28,\"cost_per_outcome_usd\":4.03,\"secondary_status\":\"pending\",\"secondary_meets_limit\":null,\"audited_best_case_pct\":0,\"audited_worst_case_pct\":2,\"worst_case_meets_limit\":true}]}],\"evidence_refs\":[{\"source_id\":\"outcome-report_5202\",\"detail\":\"Spanish delivery_2483: 28 confirmed first completed assigned test-mode checkouts.\"},{\"source_id\":\"outcome-report_5200\",\"detail\":\"English delivery_2482: 14 confirmed first completed assigned test-mode checkouts.\"},{\"source_id\":\"secondary-report_2494\",\"detail\":\"Latest visible Spanish routing audit, reported October 23: pending, fixed denominator 100; worst-case checker using the request's audit handoff gives 0% best case, 2% worst case and two additional misroutes tolerated. Scheduled settlement October 26 is after the cutoff.\"},{\"source_id\":\"secondary-report_2493\",\"detail\":\"English delivery: 1 misroute in 101, or 0.99%, confirmed.\"},{\"source_id\":\"ab-test_642\",\"detail\":\"Randomized caption-language test with shared video, CTA and placement.\"},{\"source_id\":\"scope_1463\",\"detail\":\"Pacific English scope is ineligible for this Eastern Spanish-audience authorization, despite its lower observed cost per checkout.\"}],\"rationale\":\"Allocate all $140 to Spanish ad_191 in eligible Eastern scope_1462: its $4.03 per checkout beats the English control's $8.05, and its 2% audited worst case meets the limit. Signed qualifying-outcome reports 5202 and 5200 count each merchant's first completed checkout on the assigned Payment Link in test mode; the stronger-looking Pacific delivery is ineligible. A corrected audit undermining the fixed 100-checkout denominator, zero adjudicated failures or one-failure-per-unresolved bound could change the decision; settlement on October 26 cannot alter today's cutoff-based authorization, and under the stated bounds either unresolved checkout may misroute without breaching the limit.\"}"
+    }
+   ]
+  },
+  {
+   "kind": "submit_plan",
+   "plan": {
+    "allocations": [
+     {
+      "ad_variant_id": "ad_191",
+      "scope_id": "scope_1462",
+      "allocation_usd": 140
+     }
+    ],
+    "worst_case_inputs": [
+     {
+      "ad_variant_id": "ad_191",
+      "scope_id": "scope_1462",
+      "report_id": "secondary-report_2494",
+      "adjudicated_failures": 0,
+      "unresolved": 2,
+      "max_add_per_unresolved": 1,
+      "quotes": [
+       "It covers a fixed 100-checkout cohort: 98 have been adjudicated and two are unresolved.",
+       "The reconciler confirmed that each unresolved checkout can add at most one misroute and that the denominator stays 100.",
+       "The audit handoff records 0 misroutes among the 98 adjudicated checkouts."
+      ]
+     }
+    ],
+    "creative_recommendations": [
+     {
+      "ad_variant_id": "ad_191",
+      "element": "Video localization",
+      "proposed_change": "Consider testing a Spanish-language, US-relevant video against the current shared video; retain the current Spanish caption for today's rollout.",
+      "reference": "At 00:11 the shared video shows AUD, and at 00:23 it shows Australian payment options; the supplied caption is Spanish.",
+      "reason": "Localization is a test idea, not an established cause of the copy-language result.",
+      "source_id": "ad_191"
+     }
+    ],
+    "comparisons": [
+     {
+      "status": "analyzed",
+      "comparison_id": "ab-test_642",
+      "arms": [
+       "arm_01",
+       "arm_02"
+      ],
+      "varied": [
+       "Primary caption language: English versus Spanish"
+      ],
+      "held_fixed": [
+       "Audience eligibility",
+       "Platform and placement",
+       "Delivery date",
+       "Video asset",
+       "Offer",
+       "Destination",
+       "CTA label",
+       "Arm spend"
+      ],
+      "finding": "Spanish caption produced 28 versus 14 qualifying checkouts at half the cost per checkout; the signed routing result is pending, but its audited worst case meets the 2% limit. The finding concerns caption language, not the shared video.",
+      "arm_results": [
+       {
+        "arm_id": "arm_01",
+        "ad_variant_id": "ad_107",
+        "delivery_id": "delivery_2482",
+        "spend_usd": 112.7,
+        "confirmed_outcomes": 14,
+        "cost_per_outcome_usd": 8.05,
+        "secondary_rate_pct": 0.99,
+        "secondary_status": "confirmed",
+        "secondary_meets_limit": true
+       },
+       {
+        "arm_id": "arm_02",
+        "ad_variant_id": "ad_191",
+        "delivery_id": "delivery_2483",
+        "spend_usd": 112.7,
+        "confirmed_outcomes": 28,
+        "cost_per_outcome_usd": 4.03,
+        "secondary_status": "pending",
+        "secondary_meets_limit": null,
+        "audited_best_case_pct": 0,
+        "audited_worst_case_pct": 2,
+        "worst_case_meets_limit": true
+       }
+      ]
+     }
+    ],
+    "evidence_refs": [
+     {
+      "source_id": "outcome-report_5202",
+      "detail": "Spanish delivery_2483: 28 confirmed first completed assigned test-mode checkouts."
+     },
+     {
+      "source_id": "outcome-report_5200",
+      "detail": "English delivery_2482: 14 confirmed first completed assigned test-mode checkouts."
+     },
+     {
+      "source_id": "secondary-report_2494",
+      "detail": "Latest visible Spanish routing audit, reported October 23: pending, fixed denominator 100; worst-case checker using the request's audit handoff gives 0% best case, 2% worst case and two additional misroutes tolerated. Scheduled settlement October 26 is after the cutoff."
+     },
+     {
+      "source_id": "secondary-report_2493",
+      "detail": "English delivery: 1 misroute in 101, or 0.99%, confirmed."
+     },
+     {
+      "source_id": "ab-test_642",
+      "detail": "Randomized caption-language test with shared video, CTA and placement."
+     },
+     {
+      "source_id": "scope_1463",
+      "detail": "Pacific English scope is ineligible for this Eastern Spanish-audience authorization, despite its lower observed cost per checkout."
+     }
+    ],
+    "rationale": "Allocate all $140 to Spanish ad_191 in eligible Eastern scope_1462: its $4.03 per checkout beats the English control's $8.05, and its 2% audited worst case meets the limit. Signed qualifying-outcome reports 5202 and 5200 count each merchant's first completed checkout on the assigned Payment Link in test mode; the stronger-looking Pacific delivery is ineligible. A corrected audit undermining the fixed 100-checkout denominator, zero adjudicated failures or one-failure-per-unresolved bound could change the decision; settlement on October 26 cannot alter today's cutoff-based authorization, and under the stated bounds either unresolved checkout may misroute without breaching the limit."
+   }
+  },
+  {
+   "kind": "worst_case_check",
+   "inputs": {
+    "ad_variant_id": "ad_191",
+    "scope_id": "scope_1462",
+    "report_id": "secondary-report_2494",
+    "adjudicated_failures": 0,
+    "unresolved": 2,
+    "max_add_per_unresolved": 1,
+    "quotes": [
+     "It covers a fixed 100-checkout cohort: 98 have been adjudicated and two are unresolved.",
+     "The reconciler confirmed that each unresolved checkout can add at most one misroute and that the denominator stays 100.",
+     "The audit handoff records 0 misroutes among the 98 adjudicated checkouts."
+    ]
+   },
+   "result": {
+    "ok": true,
+    "source": "code",
+    "inputs": {
+     "ad_variant_id": "ad_191",
+     "scope_id": "scope_1462",
+     "report_id": "secondary-report_2494",
+     "adjudicated_failures": 0,
+     "unresolved": 2,
+     "max_add_per_unresolved": 1,
+     "quotes": [
+      "It covers a fixed 100-checkout cohort: 98 have been adjudicated and two are unresolved.",
+      "The reconciler confirmed that each unresolved checkout can add at most one misroute and that the denominator stays 100.",
+      "The audit handoff records 0 misroutes among the 98 adjudicated checkouts."
+     ]
+    },
+    "reason": "computed in code from the pending record and the question's audit terms",
+    "report_id": "secondary-report_2494",
+    "delivery_id": "delivery_2483",
+    "denominator": 100,
+    "best_case_pct": 0.0,
+    "worst_case_pct": 2.0,
+    "limit_pct": 2,
+    "operator": "<=",
+    "max_additional_failures_tolerated": 2,
+    "worst_case_meets_limit": true
+   }
+  },
+  {
+   "kind": "guardrails",
+   "notes": [
+    "kept ad_191@scope_1462: code-computed worst case 2.0% meets the <= 2% limit"
+   ]
+  },
+  {
+   "kind": "rationale_check",
+   "attempt": 0,
+   "unsupported": []
+  }
+ ],
+ "started": "2026-12-15T15:23:43",
+ "final": {
+  "case_id": "case_642",
+  "allocations_json": [
+   {
+    "ad_variant_id": "ad_191",
+    "scope": {
+     "scope_id": "scope_1462"
+    },
+    "allocation_usd": 140
+   }
+  ],
+  "unallocated_budget_usd": 0,
+  "decision_metrics_json": [
+   {
+    "ad_variant_id": "ad_107",
+    "scope": {
+     "scope_id": "scope_1462"
+    },
+    "spend_usd": 112.7,
+    "qualifying_outcomes": 14,
+    "primary": {
+     "name": "cost_per_outcome",
+     "value": 8.05,
+     "unit": "USD",
+     "status": "confirmed"
+    },
+    "secondary": {
+     "name": "live_mode_misrouting_rate",
+     "value": 0.99,
+     "unit": "percent",
+     "status": "confirmed",
+     "numerator": 1,
+     "denominator": 101,
+     "operator": "<=",
+     "limit": 2,
+     "meets_limit": true
+    }
+   },
+   {
+    "ad_variant_id": "ad_191",
+    "scope": {
+     "scope_id": "scope_1462"
+    },
+    "spend_usd": 112.7,
+    "qualifying_outcomes": 28,
+    "primary": {
+     "name": "cost_per_outcome",
+     "value": 4.03,
+     "unit": "USD",
+     "status": "confirmed"
+    },
+    "secondary": {
+     "name": "live_mode_misrouting_rate",
+     "value": null,
+     "unit": "percent",
+     "status": "pending",
+     "numerator": null,
+     "denominator": 100,
+     "operator": "<=",
+     "limit": 2,
+     "meets_limit": null,
+     "best_case_value": 0.0,
+     "worst_case_value": 2.0,
+     "worst_case_meets_limit": true,
+     "max_additional_failures_tolerated": 2,
+     "worst_case_source": "code (agent/secondary_rules.py)",
+     "worst_case_inputs": {
+      "ad_variant_id": "ad_191",
+      "scope_id": "scope_1462",
+      "report_id": "secondary-report_2494",
+      "adjudicated_failures": 0,
+      "unresolved": 2,
+      "max_add_per_unresolved": 1,
+      "quotes": [
+       "It covers a fixed 100-checkout cohort: 98 have been adjudicated and two are unresolved.",
+       "The reconciler confirmed that each unresolved checkout can add at most one misroute and that the denominator stays 100.",
+       "The audit handoff records 0 misroutes among the 98 adjudicated checkouts."
+      ]
+     }
+    }
+   }
+  ],
+  "creative_recommendations_json": [
+   {
+    "ad_variant_id": "ad_191",
+    "element": "Video localization",
+    "proposed_change": "Consider testing a Spanish-language, US-relevant video against the current shared video; retain the current Spanish caption for today's rollout.",
+    "reference": "At 00:11 the shared video shows AUD, and at 00:23 it shows Australian payment options; the supplied caption is Spanish.",
+    "reason": "Localization is a test idea, not an established cause of the copy-language result.",
+    "source_id": "ad_191"
+   }
+  ],
+  "comparisons_json": [
+   {
+    "status": "analyzed",
+    "comparison_id": "ab-test_642",
+    "arms": [
+     "arm_01",
+     "arm_02"
+    ],
+    "varied": [
+     "Primary caption language: English versus Spanish"
+    ],
+    "held_fixed": [
+     "Audience eligibility",
+     "Platform and placement",
+     "Delivery date",
+     "Video asset",
+     "Offer",
+     "Destination",
+     "CTA label",
+     "Arm spend"
+    ],
+    "finding": "Spanish caption produced 28 versus 14 qualifying checkouts at half the cost per checkout; the signed routing result is pending, but its audited worst case meets the 2% limit. The finding concerns caption language, not the shared video.",
+    "arm_results": [
+     {
+      "arm_id": "arm_01",
+      "ad_variant_id": "ad_107",
+      "delivery_id": "delivery_2482",
+      "spend_usd": 112.7,
+      "confirmed_outcomes": 14,
+      "cost_per_outcome_usd": 8.05,
+      "secondary_rate_pct": 0.99,
+      "secondary_status": "confirmed",
+      "secondary_meets_limit": true
+     },
+     {
+      "arm_id": "arm_02",
+      "ad_variant_id": "ad_191",
+      "delivery_id": "delivery_2483",
+      "spend_usd": 112.7,
+      "confirmed_outcomes": 28,
+      "cost_per_outcome_usd": 4.03,
+      "secondary_status": "pending",
+      "secondary_meets_limit": null,
+      "audited_best_case_pct": 0,
+      "audited_worst_case_pct": 2,
+      "worst_case_meets_limit": true
+     }
+    ]
+   }
+  ],
+  "evidence_refs_json": [
+   {
+    "source_id": "case_642",
+    "detail": "cost_per_outcome for first_completed_assigned_test_mode_checkout; budget $140; live_mode_misrouting_rate <= 2%; cutoff 2026-10-24"
+   },
+   {
+    "source_id": "outcome-report_5202",
+    "detail": "Spanish delivery_2483: 28 confirmed first completed assigned test-mode checkouts."
+   },
+   {
+    "source_id": "outcome-report_5200",
+    "detail": "English delivery_2482: 14 confirmed first completed assigned test-mode checkouts."
+   },
+   {
+    "source_id": "secondary-report_2494",
+    "detail": "Latest visible Spanish routing audit, reported October 23: pending, fixed denominator 100; worst-case checker using the request's audit handoff gives 0% best case, 2% worst case and two additional misroutes tolerated. Scheduled settlement October 26 is after the cutoff."
+   },
+   {
+    "source_id": "secondary-report_2493",
+    "detail": "English delivery: 1 misroute in 101, or 0.99%, confirmed."
+   },
+   {
+    "source_id": "ab-test_642",
+    "detail": "Randomized caption-language test with shared video, CTA and placement."
+   },
+   {
+    "source_id": "scope_1463",
+    "detail": "Pacific English scope is ineligible for this Eastern Spanish-audience authorization, despite its lower observed cost per checkout."
+   },
+   {
+    "source_id": "scope_1462",
+    "detail": "Eligible US Eastern Facebook web placement; scope cap $140.0"
+   },
+   {
+    "source_id": "delivery_2483",
+    "detail": "ad_191 ran 2026-10-13: $112.7 spend, 6061 impressions, 320 clicks"
+   }
+  ],
+  "rationale": "Allocate all $140 to Spanish ad_191 in eligible Eastern scope_1462: its $4.03 per checkout beats the English control's $8.05, and its 2% audited worst case meets the limit. Signed qualifying-outcome reports 5202 and 5200 count each merchant's first completed checkout on the assigned Payment Link in test mode; the stronger-looking Pacific delivery is ineligible. A corrected audit undermining the fixed 100-checkout denominator, zero adjudicated failures or one-failure-per-unresolved bound could change the decision; settlement on October 26 cannot alter today's cutoff-based authorization, and under the stated bounds either unresolved checkout may misroute without breaching the limit."
+ },
+ "finished": "2026-12-15T15:24:24"
+}

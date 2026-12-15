@@ -27,7 +27,7 @@ HERE = Path(__file__).resolve().parent
 CODE = HERE.parent
 sys.path.insert(0, str(CODE))
 
-from agent import planner as P, tools as T  # noqa: E402
+from agent import numbers as NUM, planner as P, secondary_rules as SR, tools as T  # noqa: E402
 from agent.agent import lookup_record  # noqa: E402
 
 COLUMNS = ["case_id", "allocations_json", "unallocated_budget_usd", "decision_metrics_json",
@@ -169,6 +169,12 @@ def eval_case(req: dict, row: dict, trace: dict | None, gold: dict | None, judge
         notes.append("question mentions a timestamp but no mm:ss reference was given")
     if not row["rationale"].strip():
         issues["reasoning"].append("empty rationale")
+    else:
+        unsupported = NUM.check_rationale(row["rationale"], ev, {"allocations_json": allocs, "unallocated_budget_usd": unalloc,
+                                                                  "decision_metrics_json": dms, "comparisons_json": comps,
+                                                                  "evidence_refs_json": refs})
+        if unsupported:
+            issues["reasoning"].append(f"rationale figures not supported by the data: {unsupported}")
 
     # ---------------- decision
     by_scope = {sr["scope"]["scope_id"]: sr for sr in ev["scopes"]}
@@ -188,9 +194,18 @@ def eval_case(req: dict, row: dict, trace: dict | None, gold: dict | None, judge
         if not p:
             issues["decision"].append(f"{ad}@{sid}: no delivery evidence")
             continue
-        wc = next((d["secondary"].get("worst_case_meets_limit") for d in dms if d.get("ad_variant_id") == ad and (d.get("scope") or {}).get("scope_id") == sid and "worst_case_meets_limit" in (d.get("secondary") or {})), None)
-        if p.get("meets_limit") is None and wc is True and "worst" in req["question"].lower():
-            notes.append(f"{ad}@{sid}: funded on the question's worst-case secondary rule")
+        wc_row = next((d["secondary"] for d in dms if d.get("ad_variant_id") == ad and (d.get("scope") or {}).get("scope_id") == sid and "worst_case_inputs" in (d.get("secondary") or {})), None)
+        wc_ok = False
+        if p.get("meets_limit") is None and wc_row:
+            pend = [x for x in sr["deliveries"] if x["ad_id"] == ad and x["secondary"]["status"] == "pending"]
+            redo = SR.evaluate(wc_row["worst_case_inputs"], pend[-1], req) if pend else {"ok": False}
+            wc_ok = bool(redo.get("ok") and redo.get("worst_case_meets_limit"))
+            if not redo.get("ok") or redo.get("worst_case_pct") != wc_row.get("worst_case_value"):
+                issues["decision"].append(f"{ad}@{sid}: worst case does not reproduce from the record ({redo.get('reason') or redo.get('worst_case_pct')})")
+            else:
+                notes.append(f"{ad}@{sid}: funded on the question's worst-case rule; worst case {redo['worst_case_pct']}% re-computed independently")
+        if wc_ok:
+            pass
         elif p.get("meets_limit") is not True:
             issues["decision"].append(f"{ad}@{sid}: secondary limit not met/confirmed ({p.get('secondary_pct')}, {p.get('secondary_status')})")
         lim = P._ad_limit(sr, ad)
@@ -315,7 +330,7 @@ def main():
                 issue_counter[f"{k}: " + re.sub(r"(ad|scope|delivery|outcome-report|secondary-report|ad-limit|ab-test)_\d+", r"\1_*", re.sub(r"\$?[\d.]+", "N", i))[:110]] += 1
     lines += ["", "## How cases are reviewed", "",
               "- **Evidence**: the trace shows the brief, case scopes, delivery/outcome/secondary reports and limits were retrieved; every cited id exists, was reported by `as_of`, and each funded scope is cited.",
-              "- **Reasoning**: every decision-metric row is recomputed from the delivery's own reports at the cutoff (value, status, meets_limit); analyzed comparisons must be recorded tests for this case, visible at cutoff, with all arms and a finding; proposed tests need varied/held-fixed, a decision rule tied to the secondary limit, and cost fields when the question prices the test; optional LLM judge checks the narrative against the question.",
+              "- **Reasoning**: every $ and % figure in the rationale must be supported by the data (`agent/numbers.py`); every decision-metric row is recomputed from the delivery's own reports at the cutoff (value, status, meets_limit); analyzed comparisons must be recorded tests for this case, visible at cutoff, with all arms and a finding; proposed tests need varied/held-fixed, a decision rule tied to the secondary limit, and cost fields when the question prices the test; optional LLM judge checks the narrative against the question.",
               "- **Decision**: allocations only to eligible case scopes with evidence, confirmed outcomes and a met secondary limit; scope caps, ad caps and budget respected; allocations + unallocated reconcile to the budget. Deviations from the default-rule baseline are listed for review (they are expected when the question adds a rule).",
               "- Verdict: **FAIL** = a decision-level violation; **REVIEW** = evidence/reasoning issue; **PASS** = all checks passed.", ""]
     if issue_counter:

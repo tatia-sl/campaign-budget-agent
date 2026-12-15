@@ -1,0 +1,163 @@
+## [2026-12-12T18:56:00+00:00] SESSION START
+
+tool=Claude (claude.ai agent workspace, cloud Linux sandbox)
+model=claude-opus-5-5
+Repo Root: hackerrank-orchestrate-december26 (cloned in the agent workspace; final run on the participant's computer)
+Branch: main
+Worktree: main
+Parent Agent: none
+
+## [2026-12-12T18:56:00+00:00] Read the challenge page
+
+User Prompt:
+Хочу принять участие в этом хакатоне и выполнить задание. Можешь посмотреть страницу https://www.hackerrank.com/contests/hackerrank-orchestrate-december26/challenges/are-the-campaigns-working
+
+Agent Response Summary:
+Tried to read the challenge page. WebFetch was blocked by robots.txt; the built-in browser redirected to the HackerRank login. Asked the user to sign in or paste the statement.
+
+Actions:
+- WebFetch challenge URL -> robots_disallowed
+- Built-in browser opened the URL -> login page
+
+Context:
+tool=Claude (claude.ai agent workspace)
+model=claude-opus-5-5
+
+## [2026-12-12T18:57:00+00:00] Build the agent, evaluator and packaging
+
+User Prompt:
+(pasted the challenge statement from the HackerRank page; summary: build an agent that recommends which ads to fund, where and how much for 500 marketing requests, plus an evaluator; submit code.zip, output.csv, chat_transcript.zip)
+Follow-up answers: LLM = own OpenAI key; final run on the user's computer; deadline = urgent (today/tomorrow).
+
+Agent Response Summary:
+Cloned the starter repo, read problem_statement.md, README.md, AGENTS.md, SUBMISSION.md, agent_trace_instructions.md and dataset/output_json.md. Inspected every SQLite schema and the sample requests/outputs. Reverse-engineered the default allocation rule from the 37 worked samples: eligible case scope with positive cap; ad pair needs a confirmed (>0) qualifying outcome and a confirmed secondary metric that meets the limit; latest report on or before as_of wins; rank by objective; fund each pair up to min(ad cap, scope room, budget). This baseline matches all 37 sample allocations exactly. Surveyed the 500 scored questions (255 templates) and found question-specific rules (minimum outcomes, signed per-ad contribution terms, full-block projections, shared caps, audited rates, reference extracts, test pricing/deadlines, creative cues), so the LLM agent decides those with tools.
+Built: cutoff-aware evidence tools; baseline allocator with rule options; OpenAI tool-calling agent (inspect_creative with vision on images and pre-extracted 1 fps video frames + audio transcription, lookup_record, get_peer_benchmarks, recompute_allocation, calculate, submit_plan); guardrails (eligibility, caps, budget, confirmed outcome, met secondary limit); per-case traces; usage/cost report; evaluator with evidence/reasoning/decision checks, optional LLM judge and sample-gold comparison; README; packaging script.
+
+Actions:
+- git clone https://github.com/interviewstreet/hackerrank-orchestrate-december26.git
+- Created code/agent/{tools,planner,agent,creative,llm,prompts}.py, code/main.py, code/evaluation/main.py, code/README.md, code/requirements.txt, code/.env.example, code/package.py
+- Pre-extracted video frames (ffmpeg fps=1, 384px) and mono audio for 28 videos into code/cache/media/
+- Verified offline mode: 37/37 sample allocations match sample_output.csv; 500-row output.csv passes the contract checks (header, row count, JSON arrays)
+- Verified the LLM loop with a mock client (tool calls, guardrail trimming, trace writing). The OpenAI API is not reachable from the agent workspace (proxy 403), so real LLM runs happen on the participant's computer.
+
+Context:
+tool=Claude (claude.ai agent workspace)
+model=claude-opus-5-5
+Files: code/, log.txt. Open question: final model choice (default gpt-5-mini, configurable via code/.env).
+
+## [2026-12-12T19:14:00+00:00] Fix setup problems on the participant's computer
+
+User Prompt:
+Shared terminal errors: requirements.txt not found; asked how to fill code/.env; then the run reported a malformed OPENAI_API_KEY (an em dash at character 72).
+
+Agent Response Summary:
+The archive had not been extracted into the repository root; gave copy commands. Explained the .env file. The key was corrupted by TextEdit smart dashes (and/or a stale shell variable), so the key is now written from the clipboard with pbpaste, and .env values override the shell. Added a key format check and a one-call preflight so a bad key or model stops the run instead of silently falling back.
+
+Actions:
+- code/agent/llm.py: key validation, non-retryable error handling, preflight()
+- code/main.py: .env overrides shell variables; preflight before the run
+
+Context:
+tool=Claude (claude.ai agent workspace)
+model=claude-opus-5-5
+Redaction: the API key never appeared in the chat or the transcript.
+
+## [2026-12-12T19:33:00+00:00] Switch models and API
+
+User Prompt:
+Run output: "The model gpt-5-mini has been deprecated"; then "Function tools with reasoning_effort are not supported for gpt-6.1-terra in /v1/chat/completions".
+
+Agent Response Summary:
+Checked the OpenAI deprecations and pricing pages: gpt-5-mini shut down on 2026-12-11; the replacement is gpt-6.1-terra ($1.00 in / $0.05 cached / $5.00 out per 1M tokens). Moved all calls to the Responses API (reasoning + function tools + image input), with adapters that keep the agent's chat-style loop and pass reasoning/function-call items back between turns. Verified with a mock client, then a two-case live run on the participant's machine (case_01, case_03) matched the worked samples.
+
+Actions:
+- code/agent/llm.py: Responses API adapters, gpt-6 prices, default model gpt-6.1-terra
+- code/agent/prompts.py: shorter rationale; fits_deadline only when the question gives a result date
+
+Context:
+tool=Claude (claude.ai agent workspace)
+model=claude-opus-5-5
+
+## [2026-12-12T19:42:00+00:00] Sample runs and comparison format
+
+User Prompt:
+Shared the 37-sample run: PASS 32, REVIEW 5.
+
+Agent Response Summary:
+Read sample_evaluation from the participant's folder (read-only access). Allocations matched the worked samples 37/37. The REVIEW items were format only: analyzed comparisons labelled arms with prose instead of recorded arm ids, and observational contrasts were reported as "analyzed" without a recorded test. Fixed in the prompt and with a deterministic normaliser in finalize (recorded arm ids, prose kept in arm_labels, unrecorded "analyzed" comparisons dropped). Re-run: PASS 37/37, allocations 37/37.
+
+Actions:
+- code/agent/prompts.py, code/agent/agent.py
+
+Context:
+tool=Claude (claude.ai agent workspace)
+model=claude-opus-5-5
+
+## [2026-12-12T20:23:00+00:00] Full runs and fixes from the evaluator
+
+User Prompt:
+Shared full 500-request runs: first PASS 455 / REVIEW 45, then PASS 479 / REVIEW 21.
+
+Agent Response Summary:
+Analysed evaluation.json and output.csv. Root causes: (1) eligible client scopes with NULL max_spend_usd (73 cases) were treated as a $0 cap, so 51 cases funded nothing; NULL now means no scope-level cap (ad limits and budget still apply) in the allocator, guardrails, evaluator, evidence pack note and the system prompt; (2) an operational dashboard export newer than the signed reconciliation was used as the outcome count; signed/final reports now win; (3) citations of reports published after as_of are dropped from evidence_refs; (4) a question-defined worst-case rule for an unsettled secondary metric (case_642) is now supported through secondary_overrides, honoured only when the question defines it; (5) evaluator no longer requires a test when the question makes it conditional ("only if ... settled count of zero").
+Final full run (all cache misses after the prompt change): 500 rows, PASS 497, REVIEW 3, FAIL 0, no fallbacks; 1,775 model calls, 7.6M tokens, est. $6.65. The 3 remaining REVIEW items (a cent of rounding in one rationale, one fits_deadline flag, one missing test-cost field) were left as is: output.csv is not edited by hand.
+
+Actions:
+- code/agent/{tools,planner,agent,prompts}.py, code/evaluation/main.py
+- python3 code/main.py; python3 code/evaluation/main.py (run by the participant)
+
+Context:
+tool=Claude (claude.ai agent workspace)
+model=claude-opus-5-5
+Files: output.csv, code/evaluation/evaluation.md, code/evaluation/usage_report.md, code/traces/
+
+## [2026-12-12T21:15:00+00:00] Packaging
+
+User Prompt:
+Shared the final run result (PASS 497, REVIEW 3).
+
+Agent Response Summary:
+Prepared this log and agent-trace/ for chat_transcript.zip and the packaging commands for code.zip.
+
+Actions:
+- Appended these entries to log.txt
+- Created agent-trace/claude-ai/session-summary.md
+
+Context:
+tool=Claude (claude.ai agent workspace)
+model=claude-opus-5-5
+Trace note: the session ran in claude.ai's hosted agent workspace, which does not expose a structured JSONL export. agent-trace/claude-ai/ holds a readable summary written by the agent (marked as a summary). The participant can add the claude.ai conversation export (Settings > Privacy > Export data) to the same folder. Model-call traces of the campaign agent itself are in code/traces/ (one JSON per scored case) inside code.zip.
+
+## [2026-12-13T11:53:00+00:00] Deterministic worst-case check (post-submission, for the portfolio)
+
+User Prompt:
+доработай это сейчас в коде агента. Я его размещу в своем портфолио
+(Context: the AI interviewer's feedback was that the pending-limit case relied on a value the model supplied; asked to tighten it and point to the exact file and value.)
+
+Agent Response Summary:
+Moved the worst-case calculation out of the model. New module code/agent/secondary_rules.py validates the audit inputs (rule defined by the question, record really pending, record denominator, verbatim quotes, every number present in the quotes) and computes best case, worst case and headroom; guardrails fund a pending pair only on that code result; the evaluator re-computes it independently. New tool check_worst_case; submit field worst_case_inputs replaces secondary_overrides. Found and fixed a hole while testing: the word "no" in "assume no new reports" was read as the number 0, which would have let a model understate case_643's failures; quotes are now required and "no" is not a number. 9 unit tests on case_642 (fund, 2.0%) and case_643 (drop, 3.0%). Regression: 37/37 sample allocations unchanged. The submitted output.csv is unchanged (this is post-submission work).
+
+Actions:
+- Created code/agent/secondary_rules.py, code/tests/test_worst_case.py
+- Edited code/agent/{planner,agent,prompts}.py, code/evaluation/main.py, code/README.md
+
+Context:
+tool=Claude (claude.ai agent workspace)
+model=claude-opus-5-5
+
+## [2026-12-14T15:00:00+00:00] Rationale number check and creative zoom (post-submission)
+
+User Prompt:
+что здесь интересного сделано https://github.com/yashkumarvaibhav/hackerrank-orchestrate-december26 ; then: да сделай пункты 1 и 2
+
+Agent Response Summary:
+Reviewed another participant's public solution and compared its output.csv with ours: 491/500 identical allocations; 8 of the 9 differences were creative-cue cases where our agent held the budget. Likely cause: creatives were sent to the vision model with detail "low". Implemented two improvements inspired by that review (ideas only, no code copied): (1) high-detail images, native-resolution frames and a zoom_creative tool (crop native pixels, 3x Lanczos, blind transcription); (2) agent/numbers.py checks every $ and % in the rationale against values supported by the data, with up to two model rewrites; the evaluator runs the same check. Calibrated to 0 false flags on 537 rationales and 96% of planted one-cent errors caught. 16 unit tests pass; sample allocations still 37/37.
+
+Actions:
+- Created code/agent/numbers.py, code/tests/test_numbers_and_zoom.py
+- Edited code/agent/{creative,agent,prompts}.py, code/evaluation/main.py, code/README.md, code/requirements.txt
+- Re-extracted video frames at native resolution (code/cache/media/frames)
+
+Context:
+tool=Claude (claude.ai agent workspace)
+model=claude-opus-5-5
